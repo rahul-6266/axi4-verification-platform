@@ -51,6 +51,16 @@ python3 scripts/mutate_rtl.py
 - **AXI4-Full Simulation:** `ALL AXI4-FULL BURST TESTS PASSED`.
 - **Mutation Testing:** `Mutation Score: 3/3` killed.
 
+## Simulation Waveforms
+
+![AXI4-Lite Write and Read Handshake Waveform](docs/waveforms/axi4_write_transaction.png)
+
+*Captured from genuine Icarus Verilog simulation (`axi4_lite_tb.vcd`, `40.0–180.0 ns` window):*
+- **Write Transaction (`60–70 ns`):** Simultaneous `awvalid`/`awready` (`awaddr = 0x0`) and `wvalid`/`wready` (`wdata = 0x12345678`, `wstrb = 0xF`) handshakes followed by `bvalid`/`bready` with `bresp = 0x0` (`OKAY`).
+- **Read Transaction with Backpressure (`80–115 ns`):** `arvalid`/`arready` (`araddr = 0x0`) asserts `rvalid` with `rdata = 0x12345678`, held stable while `rready` is low (`80–110 ns`) before completing.
+- **Partial-Strobe Write (`120–145 ns`):** Write to `awaddr = 0x8` with `wdata = 0xAABBCCDD` and `wstrb = 0x3`, completing with `bresp = 0x0`.
+
+
 ## 11. Known Limitations
 - `axi4_full_slave` supports 1 outstanding transaction per channel (`AxSIZE = 3'b010` 4-byte word only) and does not implement `AxLOCK`, `AxCACHE`, or out-of-order ID interleaving. Full UVM is not claimed because Icarus Verilog does not support UVM.
 
