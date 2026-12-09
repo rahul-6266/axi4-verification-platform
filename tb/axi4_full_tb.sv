@@ -188,6 +188,30 @@ module axi4_full_tb;
         burst_write(4'h7, 10'h048, 8'd3, 2'b10, 32'hBEEF_0000);
         burst_read_check(4'h7, 10'h048, 8'd3, 2'b10, 1);
 
+        // 4. Error response check: out-of-range read -> DECERR (2'b11)
+        @(negedge aclk);
+        arid = 4'h9; araddr = 10'h300; arlen = 8'd0; arsize = 3'b010; arburst = 2'b01; arvalid = 1'b1;
+        #1; while (!arready) @(negedge aclk);
+        @(posedge aclk); @(negedge aclk); arvalid = 1'b0;
+        #1; while (!rvalid) @(negedge aclk);
+        if (rresp !== 2'b11 || !rlast) begin
+            $display("FAIL [DECERR] rresp=%b rlast=%b", rresp, rlast);
+            $fatal(1);
+        end
+        @(posedge aclk);
+
+        // 5. Error response check: unaligned read -> SLVERR (2'b10)
+        @(negedge aclk);
+        arid = 4'hA; araddr = 10'h012; arlen = 8'd0; arsize = 3'b010; arburst = 2'b01; arvalid = 1'b1;
+        #1; while (!arready) @(negedge aclk);
+        @(posedge aclk); @(negedge aclk); arvalid = 1'b0;
+        #1; while (!rvalid) @(negedge aclk);
+        if (rresp !== 2'b10 || !rlast) begin
+            $display("FAIL [SLVERR] rresp=%b rlast=%b", rresp, rlast);
+            $fatal(1);
+        end
+        @(posedge aclk);
+
         $display("ALL AXI4-FULL BURST TESTS PASSED");
         $finish;
     end
