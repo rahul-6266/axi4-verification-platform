@@ -62,6 +62,9 @@ module axi4_lite_slave #(
 
     wire aw_handshake = s_axi_awvalid && s_axi_awready;
     wire w_handshake  = s_axi_wvalid  && s_axi_wready;
+    
+    wire _unused_prot = &{1'b0, s_axi_awprot, s_axi_arprot};
+
 
     // Ready when channel not yet captured and no pending unaccepted BRESP
     assign s_axi_awready = aresetn && !aw_captured && !s_axi_bvalid;
