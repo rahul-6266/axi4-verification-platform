@@ -71,6 +71,9 @@ module axi4_full_slave #(
                      R_DATA = 2'd1;
 
     localparam integer MAX_BYTE_ADDR = MEM_WORDS * 4;
+    
+    localparam integer WORD_IDX_W    = $clog2(MEM_WORDS);
+
 
     reg [31:0] mem [0:MEM_WORDS-1];
 
@@ -165,10 +168,10 @@ module axi4_full_slave #(
                         if (w_addr >= MAX_BYTE_ADDR[ADDR_WIDTH-1:0]) begin
                             if (w_err == RESP_OKAY) w_err <= RESP_DECERR;
                         end else if (w_err == RESP_OKAY) begin
-                            if (s_axi_wstrb[0]) mem[w_addr[ADDR_WIDTH-1:2]][ 7: 0] <= s_axi_wdata[ 7: 0];
-                            if (s_axi_wstrb[1]) mem[w_addr[ADDR_WIDTH-1:2]][15: 8] <= s_axi_wdata[15: 8];
-                            if (s_axi_wstrb[2]) mem[w_addr[ADDR_WIDTH-1:2]][23:16] <= s_axi_wdata[23:16];
-                            if (s_axi_wstrb[3]) mem[w_addr[ADDR_WIDTH-1:2]][31:24] <= s_axi_wdata[31:24];
+                            if (s_axi_wstrb[0]) mem[w_addr[WORD_IDX_W+1:2]][ 7: 0] <= s_axi_wdata[ 7: 0];
+                            if (s_axi_wstrb[1]) mem[w_addr[WORD_IDX_W+1:2]][15: 8] <= s_axi_wdata[15: 8];
+                            if (s_axi_wstrb[2]) mem[w_addr[WORD_IDX_W+1:2]][23:16] <= s_axi_wdata[23:16];
+                            if (s_axi_wstrb[3]) mem[w_addr[WORD_IDX_W+1:2]][31:24] <= s_axi_wdata[31:24];
                         end
 
                         w_addr <= next_beat_addr(w_addr, w_burst, w_len);
@@ -246,7 +249,7 @@ module axi4_full_slave #(
                             s_axi_rdata <= 32'hDEAD_BEEF;
                         end else begin
                             s_axi_rresp <= RESP_OKAY;
-                            s_axi_rdata <= mem[s_axi_araddr[ADDR_WIDTH-1:2]];
+                            s_axi_rdata <= mem[s_axi_araddr[WORD_IDX_W+1:2]];
                         end
                         r_state <= R_DATA;
                     end
@@ -273,7 +276,7 @@ module axi4_full_slave #(
                                 s_axi_rdata <= 32'hDEAD_BEEF;
                             end else begin
                                 s_axi_rresp <= RESP_OKAY;
-                                s_axi_rdata <= mem[nxt_addr[ADDR_WIDTH-1:2]];
+                                s_axi_rdata <= mem[nxt_addr[WORD_IDX_W+1:2]];
                             end
                         end
                     end
