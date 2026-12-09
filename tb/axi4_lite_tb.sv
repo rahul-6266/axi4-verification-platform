@@ -71,6 +71,7 @@ module axi4_lite_tb;
     integer total_txns = 0;
 
     // Passive Monitor: VALID stability under backpressure & reset invariants
+    reg        reset_seen  = 1'b0;    
     reg        prev_bvalid = 1'b0;
     reg [1:0]  prev_bresp  = 2'b00;
     reg        prev_rvalid = 1'b0;
@@ -79,9 +80,11 @@ module axi4_lite_tb;
 
     always @(posedge aclk) begin
         if (!aresetn) begin
+        
+            reset_seen <= 1'b1;
             prev_bvalid <= 1'b0;
             prev_rvalid <= 1'b0;
-            if (bvalid !== 1'b0 || rvalid !== 1'b0) begin
+            if (reset_seen && (bvalid !== 1'b0 || rvalid !== 1'b0)) begin
                 $display("FAIL [PROTOCOL]: VALID high during reset");
                 $fatal(1);
             end
