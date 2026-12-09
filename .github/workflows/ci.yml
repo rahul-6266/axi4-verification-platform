@@ -1,0 +1,37 @@
+name: AXI4 RTL & Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog and Verilator
+        run: sudo apt-get update && sudo apt-get install -y iverilog verilator
+
+      - name: Lint RTL with Verilator
+        run: |
+          verilator --lint-only -Wall rtl/axi4_lite_slave.v
+          verilator --lint-only -Wall rtl/axi4_full_slave.v
+
+      - name: Simulate AXI4-Lite Verification Platform
+        run: |
+          iverilog -g2012 -Wall -o sim_lite.vvp rtl/axi4_lite_slave.v tb/axi4_lite_tb.sv
+          vvp sim_lite.vvp
+
+      - name: Simulate AXI4-Full Burst Extension
+        run: |
+          iverilog -g2012 -Wall -o sim_full.vvp rtl/axi4_full_slave.v tb/axi4_full_tb.sv
+          vvp sim_full.vvp
+
+      - name: Run RTL Mutation Tests
+        run: python3 scripts/mutate_rtl.py
