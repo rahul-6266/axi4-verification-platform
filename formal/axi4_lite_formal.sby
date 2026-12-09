@@ -1,0 +1,14 @@
+[options]
+mode prove
+depth 16
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal axi4_lite_slave.v axi4_lite_formal.sv
+prep -top axi4_lite_formal
+
+[files]
+../rtl/axi4_lite_slave.v
+axi4_lite_formal.sv
