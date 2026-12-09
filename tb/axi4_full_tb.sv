@@ -1,9 +1,3 @@
-// ============================================================================
-// Testbench: axi4_full_tb
-// Description: Self-checking verification environment for axi4_full_slave
-//   testing FIXED, INCR, and WRAP bursts, BID/RID, WLAST/RLAST, backpressure,
-//   error responses, and randomized burst stress against a reference memory.
-// ============================================================================
 `timescale 1ns/1ps
 
 module axi4_full_tb;
@@ -51,6 +45,12 @@ module axi4_full_tb;
 
     always #5 aclk = ~aclk;
 
+    initial begin
+        #200000;
+        $display("FAIL [TIMEOUT]: axi4_full_tb exceeded 200us");
+        $fatal(1);
+    end
+
     axi4_full_slave #(
         .ADDR_WIDTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
@@ -97,8 +97,9 @@ module axi4_full_tb;
             @(negedge aclk);
             awid = id; awaddr = start_addr; awlen = len;
             awsize = 3'b010; awburst = burst; awvalid = 1'b1;
+            #1;
+            while (!awready) @(negedge aclk);
             @(posedge aclk);
-            while (!awready) @(posedge aclk);
             @(negedge aclk);
             awvalid = 1'b0;
 
@@ -110,16 +111,18 @@ module axi4_full_tb;
                 wstrb  = 4'hF;
                 wlast  = (b == len);
                 wvalid = 1'b1;
-                @(posedge aclk);
-                while (!wready) @(posedge aclk);
+                #1;
+                while (!wready) @(negedge aclk);
                 if (cur_addr < MEM_WORDS * 4) ref_mem[cur_addr[9:2]] = wdata;
+                @(posedge aclk);
+                @(negedge aclk);
                 if (burst == 2'b01) cur_addr = cur_addr + 10'd4;
                 else if (burst == 2'b10) cur_addr = (cur_addr & ~wrap_mask) | ((cur_addr + 10'd4) & wrap_mask);
             end
-            @(negedge aclk);
             wvalid = 1'b0; wlast = 1'b0;
 
-            while (!bvalid) @(posedge aclk);
+            #1;
+            while (!bvalid) @(negedge aclk);
             if (bid !== id || bresp !== 2'b00) begin
                 $display("FAIL [FULL WR] bid=%0d (exp %0d) bresp=%b", bid, id, bresp);
                 $fatal(1);
@@ -142,8 +145,9 @@ module axi4_full_tb;
             @(negedge aclk);
             arid = id; araddr = start_addr; arlen = len;
             arsize = 3'b010; arburst = burst; arvalid = 1'b1;
+            #1;
+            while (!arready) @(negedge aclk);
             @(posedge aclk);
-            while (!arready) @(posedge aclk);
             @(negedge aclk);
             arvalid = 1'b0;
 
@@ -157,7 +161,8 @@ module axi4_full_tb;
                     @(negedge aclk);
                     rready = 1'b1;
                 end
-                while (!rvalid) @(posedge aclk);
+                #1;
+                while (!rvalid) @(negedge aclk);
                 if (rid !== id || rresp !== 2'b00 || rlast !== (b == len) || rdata !== ref_mem[cur_addr[9:2]]) begin
                     $display("FAIL [FULL RD] beat=%0d rid=%0d rlast=%b rdata=0x%08h (exp 0x%08h)",
                              b, rid, rlast, rdata, ref_mem[cur_addr[9:2]]);
@@ -176,16 +181,10 @@ module axi4_full_tb;
         $dumpvars(0, axi4_full_tb);
 
         reset_all();
-
-        // 1. INCR 4-beat burst + readback with RREADY stall
         burst_write(4'h3, 10'h010, 8'd3, 2'b01, 32'h1000_0000);
         burst_read_check(4'h3, 10'h010, 8'd3, 2'b01, 2);
-
-        // 2. FIXED 3-beat burst
         burst_write(4'h5, 10'h020, 8'd2, 2'b00, 32'hAAAA_0000);
         burst_read_check(4'h5, 10'h020, 8'd2, 2'b00, -1);
-
-        // 3. WRAP 4-beat burst starting mid-boundary (0x48 -> 0x4C -> 0x40 -> 0x44)
         burst_write(4'h7, 10'h048, 8'd3, 2'b10, 32'hBEEF_0000);
         burst_read_check(4'h7, 10'h048, 8'd3, 2'b10, 1);
 
