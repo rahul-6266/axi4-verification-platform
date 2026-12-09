@@ -1,0 +1,6 @@
+*.vvp
+*.vcd
+*.log
+__pycache__/
+*.py[cod]
+sim_build/
