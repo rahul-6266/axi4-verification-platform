@@ -54,9 +54,9 @@ jobs:
           path: docs/waveforms/axi4_write_transaction.png
 
       - name: Commit Waveform to Branch
-        if: github.event_name == 'workflow_dispatch' && inputs.commit_waveforms
+        if: github.ref_name == 'gen-waveforms' && !contains(github.event.head_commit.message, '[skip ci]')
         run: |
           git config user.name "R Rahul"
           git config user.email "rahul-6266@users.noreply.github.com"
           git add docs/waveforms/axi4_write_transaction.png
-          git diff --staged --quiet || (git commit -m "Add genuine AXI4-Lite simulation waveform" && git push)
+          git diff --staged --quiet || (git commit -m "Add genuine AXI4-Lite simulation waveform [skip ci]" && git push)
